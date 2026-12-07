@@ -239,3 +239,21 @@ export const changeStudentPasswordService = async (
         },
     });
 };
+
+export const changeStudentUsernameService = async (
+    studentId: number,
+    newUsername: string
+) => {
+    return prisma.student.update({
+        where: {
+            id: studentId,
+        },
+        data: {
+            email: newUsername,
+        },
+        select: {
+            id: true,
+            email: true,
+        },
+    });
+};

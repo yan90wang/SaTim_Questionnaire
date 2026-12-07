@@ -1,6 +1,6 @@
 import express from 'express';
 import {
-    changeStudentPassword,
+    changeStudentPassword, changeStudentUsername,
     getAssignedTests,
     getStudent,
     getStudents,
@@ -19,5 +19,6 @@ router.get("/assigned-tests", studentAuth, getAssignedTests);
 router.get("/profile/:id", studentAuth, getStudent);
 router.get("/:classId", teacherAuth, getStudents);
 router.put("/change-password", studentAuth, changeStudentPassword);
+router.put("/change-username", studentAuth, changeStudentUsername);
 
 export default router;

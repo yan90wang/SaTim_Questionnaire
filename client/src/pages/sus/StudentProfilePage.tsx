@@ -19,24 +19,25 @@ import StudentLayout from "../../layouts/StudentLayout";
 import {
     getStudentById,
     type Student,
-    changeStudentPassword,
+    changeStudentPassword, changeStudentUsername,
 } from "../../services/StudentService";
 
 const StudentProfilePage = () => {
     const studentId = Number(localStorage.getItem("studentId"));
-
     const [loading, setLoading] = useState(true);
     const [student, setStudent] = useState<Student | null>(null);
-
     const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
-
     const [oldPassword, setOldPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-
     const [passwordLoading, setPasswordLoading] = useState(false);
     const [passwordError, setPasswordError] = useState<string | null>(null);
     const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+    const [usernameDialogOpen, setUsernameDialogOpen] = useState(false);
+    const [newUsername, setNewUsername] = useState("");
+    const [usernameLoading, setUsernameLoading] = useState(false);
+    const [usernameError, setUsernameError] = useState<string | null>(null);
+    const [usernameSuccess, setUsernameSuccess] = useState<string | null>(null);
 
     useEffect(() => {
         const loadStudent = async () => {
@@ -65,25 +66,62 @@ const StudentProfilePage = () => {
         if (!passwordLoading) {setPasswordDialogOpen(false);}
     };
 
+    const handleOpenUsernameDialog = () => {
+        setNewUsername(student?.email ?? "");
+        setUsernameError(null);
+        setUsernameSuccess(null);
+        setUsernameDialogOpen(true);
+    };
+
+    const handleCloseUsernameDialog = () => {
+        if (!usernameLoading) {setUsernameDialogOpen(false);}
+    };
+
+    const handleChangeUsername = async () => {
+        setUsernameError(null);
+        setUsernameSuccess(null);
+        const username = newUsername.trim();
+        if (!username) {
+            setUsernameError("Bitte geben Sie einen Benutzernamen ein.");
+            return;
+        }
+        if (username.length < 3) {
+            setUsernameError("Der Benutzername muss mindestens 3 Zeichen lang sein.");
+            return;
+        }
+        if (username === student?.email) {
+            setUsernameError("Der Benutzername wurde nicht geändert.");
+            return;
+        }
+        try {
+            setUsernameLoading(true);
+            const result = await changeStudentUsername(username);
+            setStudent(prev => prev ? {...prev, email: result.email} : prev);
+            setUsernameSuccess("Benutzername wurde erfolgreich geändert.");
+            setTimeout(() => {setUsernameDialogOpen(false);}, 1500);
+        } catch (err: any) {
+            console.error("Failed to change username:", err);
+            setUsernameError(err?.response?.data?.message ?? err?.message ?? "Benutzername konnte nicht geändert werden.");
+        } finally {
+            setUsernameLoading(false);
+        }
+    };
+
     const handleChangePassword = async () => {
         setPasswordError(null);
         setPasswordSuccess(null);
-
         if (!oldPassword || !newPassword || !confirmPassword) {
             setPasswordError("Bitte füllen Sie alle Felder aus.");
             return;
         }
-
         if (newPassword !== confirmPassword) {
             setPasswordError("Die neuen Passwörter stimmen nicht überein.");
             return;
         }
-
         if (newPassword.length < 6) {
             setPasswordError("Das neue Passwort muss mindestens 8 Zeichen lang sein.");
             return;
         }
-
         try {
             setPasswordLoading(true);
             await changeStudentPassword(oldPassword, newPassword);
@@ -144,14 +182,82 @@ const StudentProfilePage = () => {
 
                         <TextField label="Geburtsdatum" value={new Date(student.birthday).toLocaleDateString()} fullWidth disabled/>
 
-                        <Box mt={2}>
-                            <Button variant="contained" onClick={handleOpenPasswordDialog}>
+                        <Box mt={2} sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+                            <Button
+                                variant="contained"
+                                onClick={handleOpenUsernameDialog}>
+                                Benutzername ändern
+                            </Button>
+                            <Button
+                                variant="contained"
+                                onClick={handleOpenPasswordDialog}>
                                 Passwort ändern
                             </Button>
                         </Box>
                     </CardContent>
                 </Card>
+                <Dialog
+                    open={usernameDialogOpen}
+                    onClose={handleCloseUsernameDialog}
+                    fullWidth
+                    maxWidth="sm"
+                >
+                    <DialogTitle>
+                        Benutzername ändern
+                    </DialogTitle>
 
+                    <DialogContent>
+                        <Box sx={{
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 2,
+                            mt: 1
+                        }}>
+                            {usernameError && (
+                                <Alert severity="error">
+                                    {usernameError}
+                                </Alert>
+                            )}
+
+                            {usernameSuccess && (
+                                <Alert severity="success">
+                                    {usernameSuccess}
+                                </Alert>
+                            )}
+
+                            <TextField
+                                label="Neuer Benutzername"
+                                value={newUsername}
+                                onChange={(e) => setNewUsername(e.target.value)}
+                                fullWidth
+                                disabled={usernameLoading || !!usernameSuccess}
+                                helperText="Mindestens 3 Zeichen"
+                            />
+
+                            <Alert severity="info">
+                                Verwenden Sie bei der nächsten Anmeldung Ihren neuen
+                                Benutzernamen.
+                            </Alert>
+                        </Box>
+                    </DialogContent>
+
+                    <DialogActions>
+                        <Button
+                            onClick={handleCloseUsernameDialog}
+                            disabled={usernameLoading}
+                        >
+                            Abbrechen
+                        </Button>
+
+                        <Button
+                            variant="contained"
+                            onClick={handleChangeUsername}
+                            disabled={usernameLoading || !!usernameSuccess}
+                        >
+                            {usernameLoading ? "Speichert..." : "Speichern"}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
                 <Dialog open={passwordDialogOpen} onClose={handleClosePasswordDialog} fullWidth maxWidth="sm">
                     <DialogTitle>
                         Passwort ändern

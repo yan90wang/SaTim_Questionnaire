@@ -183,3 +183,20 @@ export const changeStudentPassword = async (
 
     return response.json();
 };
+
+export const changeStudentUsername = async (newUsername: string) => {
+    const response = await studentAuthFetch(
+        `${API_URL}/api/student/change-username`,
+        {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({newUsername}),
+        }
+    );
+
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || "Benutzername konnte nicht geändert werden.");
+    }
+    return response.json();
+};

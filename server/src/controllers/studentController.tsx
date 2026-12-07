@@ -6,11 +6,12 @@ import {
     getStudentService,
     getAssignedTestsService,
     requestUnder14RegistrationService,
-    getStudentWithPasswordService, changeStudentPasswordService,
+    getStudentWithPasswordService, changeStudentPasswordService, changeStudentUsernameService,
 } from "../services/studentService.js";
 
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import {Prisma} from "@prisma/client";
 
 interface RegisterStudentBody {
     email: string;
@@ -225,5 +226,48 @@ export const changeStudentPassword = async (
     } catch (err) {
         console.error("Failed to change student password:", err);
         return res.status(500).json({message: "Passwort konnte nicht geändert werden.",});
+    }
+};
+
+interface ChangeUsernameBody {
+    newUsername: string;
+}
+
+export const changeStudentUsername = async (req: Request<{}, {}, ChangeUsernameBody>, res: Response) => {
+    try {
+        const studentId = req.studentId;
+        const {newUsername} = req.body;
+        if (!studentId) {
+            return res.status(401).json({message: "Unauthorized",});
+        }
+
+        if (typeof newUsername !== "string" || !newUsername.trim()) {
+            return res.status(400).json({message: "Bitte geben Sie einen Benutzernamen ein.",});
+        }
+        const username = newUsername.trim();
+        if (username.length < 3) {
+            return res.status(400).json({message: "Der Benutzername muss mindestens 3 Zeichen lang sein.",});
+        }
+        const student = await getStudentService(studentId);
+        if (!student) {
+            return res.status(404).json({message: "Student not found",});
+        }
+
+        if (student.email === username) {
+            return res.status(400).json({message: "Der Benutzername wurde nicht geändert.",});
+        }
+        const updatedStudent = await changeStudentUsernameService(studentId, username);
+        return res.json({message: "Benutzername wurde erfolgreich geändert.", email: updatedStudent.email,});
+    } catch (err) {
+        console.error("Failed to change student username:", err);
+        if (err instanceof Prisma.PrismaClientKnownRequestError) {
+            if (err.code === "P2002") {
+                return res.status(409).json({message: "Dieser Benutzername ist bereits vergeben.",});
+            }
+            if (err.code === "P2025") {
+                return res.status(404).json({message: "Student not found",});
+            }
+        }
+        return res.status(500).json({message: "Benutzername konnte nicht geändert werden.",});
     }
 };
