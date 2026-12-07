@@ -15,15 +15,16 @@ interface Under14EmailInput {
     teacherFirstName: string;
     teacherLastName: string;
     className: string;
+    birthday: string;
 }
 
 export const sendUnder14RegistrationEmail = async ({
                                                        teacherEmail,
                                                        teacherFirstName,
                                                        teacherLastName,
-                                                       className,
+                                                       className, birthday
                                                    }: Under14EmailInput) => {
-
+    const formattedBirthday = birthday ? birthday.split("-").reverse().join(".") : "Nicht angegeben";
     await transporter.sendMail({
         from: process.env.EMAIL_FROM,
         to: ["peter.steiner@phsg.ch", teacherEmail],
@@ -34,7 +35,7 @@ Guten Tag ${teacherFirstName} ${teacherLastName},
 ein Schüler aus deiner Klasse "${className}" hat versucht,
 sich über den Klassen-Registrierungslink zu registrieren.
 
-Da der Schüler unter 14 Jahre alt ist, kann die Registrierung
+Da der Schüler unter 14 Jahre alt ist (Geburtstag: ${formattedBirthday}), kann die Registrierung
 nicht selbstständig abgeschlossen werden.
 
 Bitte erstelle das Schülerkonto über das Lehrer-Portal und

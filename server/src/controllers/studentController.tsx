@@ -190,7 +190,7 @@ export const requestUnder14Registration = async (
             return res.status(400).json({message: "Diese Anfrage ist nur für Schüler unter 14 Jahren.",});
         }
 
-        await requestUnder14RegistrationService({registrationToken});
+        await requestUnder14RegistrationService({registrationToken}, birthday);
         return res.status(200).json({message: "Bitte kontaktiere deine Lehrperson, damit sie dich registrieren kann.",
         });
 

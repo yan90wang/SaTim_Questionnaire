@@ -165,3 +165,24 @@ export const updateTeacher = async (
 
     return await response.json();
 };
+
+export const changeTeacherPassword = async (oldPassword: string, newPassword: string): Promise<void> => {
+    const response = await teacherAuthFetch(
+        `${API_URL}/api/teacher/password`,
+        {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                oldPassword,
+                newPassword,
+            }),
+        }
+    );
+
+    if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message ?? "Passwort konnte nicht geändert werden.");
+    }
+};

@@ -1,6 +1,7 @@
 import type {Request, Response} from "express";
 
 import {
+    changeTeacherPasswordService,
     getTeacherByIdService,
     getTeachersService,
     loginTeacherService,
@@ -225,3 +226,43 @@ export const updateTeacher = async (
     }
 };
 
+interface ChangeTeacherPasswordBody {
+    oldPassword: string;
+    newPassword: string;
+}
+
+export const changeTeacherPassword = async (req: Request<{}, {}, ChangeTeacherPasswordBody>, res: Response) => {
+    try {
+        const teacherId = Number((req as any).teacherId);
+        if (!Number.isSafeInteger(teacherId) || teacherId <= 0) {
+            return res.status(401).json({
+                message: "Teacher not authenticated",
+            });
+        }
+        const { oldPassword, newPassword } = req.body ?? {};
+        if (!oldPassword || !newPassword) {
+            return res.status(400).json({message: "Bitte füllen Sie alle Felder aus.",});
+        }
+        await changeTeacherPasswordService(teacherId, oldPassword, newPassword);
+        return res.status(200).json({message: "Passwort wurde erfolgreich geändert.",});
+    } catch (err) {
+        if (err instanceof Error) {
+            switch (err.message) {
+                case "TEACHER_NOT_FOUND":
+                    return res.status(404).json({message: "Lehrperson wurde nicht gefunden.",});
+                case "INVALID_OLD_PASSWORD":
+                    return res.status(400).json({message: "Das alte Passwort ist nicht korrekt.",});
+                case "PASSWORD_TOO_SHORT":
+                    return res.status(400).json({message: "Das neue Passwort muss mindestens 8 Zeichen lang sein.",});
+                case "PASSWORD_TOO_LONG":
+                    return res.status(400).json({message: "Das neue Passwort ist zu lang.",});
+                case "PASSWORD_UNCHANGED":
+                    return res.status(400).json({message: "Das neue Passwort muss sich vom alten Passwort unterscheiden.",});
+                case "PASSWORD_ALREADY_CHANGED":
+                    return res.status(409).json({message: "Das Passwort wurde bereits geändert. Bitte versuchen Sie es erneut.",});
+            }
+        }
+        console.error("Teacher password change error:", err);
+        return res.status(500).json({message: "Passwort konnte nicht geändert werden.",});
+    }
+};

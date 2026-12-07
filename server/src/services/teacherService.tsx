@@ -288,3 +288,31 @@ export const updateTeacherService = async (
     });
 };
 
+export const changeTeacherPasswordService = async (teacherId: number, oldPassword: string, newPassword: string): Promise<void> => {
+    const teacher = await prisma.teacher.findUnique({
+        where: {
+            id: teacherId,
+        },
+        select: {
+            id: true,
+            password: true,
+        },
+    });
+    if (!teacher) {throw new Error("TEACHER_NOT_FOUND");}
+    const passwordValid = await bcrypt.compare(oldPassword, teacher.password);
+    if (!passwordValid) {throw new Error("INVALID_OLD_PASSWORD");}
+    if (newPassword.length < 8) {throw new Error("PASSWORD_TOO_SHORT");}
+    if (Buffer.byteLength(newPassword, "utf8") > 72) {throw new Error("PASSWORD_TOO_LONG");}
+    if (oldPassword === newPassword) {throw new Error("PASSWORD_UNCHANGED");}
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const result = await prisma.teacher.updateMany({
+        where: {
+            id: teacherId,
+            password: teacher.password,
+        },
+        data: {
+            password: hashedPassword,
+        },
+    });
+    if (result.count === 0) {throw new Error("PASSWORD_ALREADY_CHANGED");}
+};

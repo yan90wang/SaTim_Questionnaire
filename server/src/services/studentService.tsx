@@ -183,7 +183,7 @@ interface Under14RegistrationInput {
     registrationToken: string;
 }
 
-export const requestUnder14RegistrationService = async ({registrationToken,}: Under14RegistrationInput) => {
+export const requestUnder14RegistrationService = async ({registrationToken,}: Under14RegistrationInput, birthday: string) => {
     const schoolClass = await prisma.schoolClass.findUnique({
         where: {
             registrationToken,
@@ -208,11 +208,8 @@ export const requestUnder14RegistrationService = async ({registrationToken,}: Un
         throw new Error("Teacher not found");
     }
 
-    await sendUnder14RegistrationEmail({teacherEmail: schoolClass.teacher.email, teacherFirstName: schoolClass.teacher.first_name, teacherLastName: schoolClass.teacher.last_name, className: schoolClass.name,});
-
-    return {
-        success: true,
-    };
+    await sendUnder14RegistrationEmail({teacherEmail: schoolClass.teacher.email, teacherFirstName: schoolClass.teacher.first_name, teacherLastName: schoolClass.teacher.last_name, className: schoolClass.name, birthday: birthday});
+    return {success: true,};
 };
 
 export const getStudentWithPasswordService = async (

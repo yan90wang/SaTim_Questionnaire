@@ -1,5 +1,6 @@
 import express from 'express';
 import {
+    changeTeacherPassword,
     getTeacherById,
     getTeachers,
     loginTeacher,
@@ -16,8 +17,8 @@ router.post('/register', registerTeacher);
 router.post('/login', loginTeacher);
 router.get('/get', authenticateToken, getTeachers)
 router.get("/:id", getTeacherById);
+router.put("/password", teacherAuth, changeTeacherPassword);
 router.put("/:id", teacherAuth, updateTeacher);
-
 //router.get('/search', searchTeacher);
 
 

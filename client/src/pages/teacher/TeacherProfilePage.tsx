@@ -5,7 +5,7 @@ import {
     Button,
     Card,
     CardContent,
-    CardHeader, CircularProgress, FormControl, InputLabel,
+    CardHeader, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, InputLabel,
     MenuItem,
     Select,
     Snackbar,
@@ -13,7 +13,7 @@ import {
     Typography,
 } from "@mui/material";
 import TeacherLayout from "../../layouts/TeacherLayout.tsx";
-import {getTeacherById, type Teacher, updateTeacher} from "../../services/TeacherService.tsx";
+import {changeTeacherPassword, getTeacherById, type Teacher, updateTeacher} from "../../services/TeacherService.tsx";
 import { SWISS_CANTONS } from "./ClassUtils.tsx";
 import {useParams} from "react-router-dom";
 
@@ -38,6 +38,13 @@ const TeacherProfilePage = () => {
         school_address: "",
         canton: ""
     });
+    const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+    const [oldPassword, setOldPassword] = useState("");
+    const [newPassword, setNewPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const [passwordLoading, setPasswordLoading] = useState(false);
+    const [passwordError, setPasswordError] = useState<string | null>(null);
+    const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
 
     useEffect(() => {
         if (!teacherId) return;
@@ -75,6 +82,65 @@ const TeacherProfilePage = () => {
             ...prev,
             [field]: value,
         }));
+    };
+
+    const handleOpenPasswordDialog = () => {
+        setOldPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setPasswordError(null);
+        setPasswordSuccess(null);
+        setPasswordDialogOpen(true);
+    };
+
+    const handleClosePasswordDialog = () => {
+        if (!passwordLoading) {
+            setPasswordDialogOpen(false);
+            setOldPassword("");
+            setNewPassword("");
+            setConfirmPassword("");
+        }
+    };
+
+    const handleChangePassword = async () => {
+        if (isAdminView || passwordLoading || passwordSuccess) return;
+        setPasswordError(null);
+        setPasswordSuccess(null);
+        if (!oldPassword || !newPassword || !confirmPassword) {
+            setPasswordError("Bitte füllen Sie alle Felder aus.");
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            setPasswordError("Die neuen Passwörter stimmen nicht überein.");
+            return;
+        }
+        if (newPassword.length < 8) {
+            setPasswordError("Das neue Passwort muss mindestens 8 Zeichen lang sein.");
+            return;
+        }
+        if (new TextEncoder().encode(newPassword).length > 72) {
+            setPasswordError("Das neue Passwort ist zu lang.");
+            return;
+        }
+        if (oldPassword === newPassword) {
+            setPasswordError("Das neue Passwort muss sich vom alten Passwort unterscheiden.");
+            return;
+        }
+
+        try {
+            setPasswordLoading(true);
+            await changeTeacherPassword(oldPassword, newPassword);
+            setPasswordSuccess("Passwort wurde erfolgreich geändert.");
+            setOldPassword("");
+            setNewPassword("");
+            setConfirmPassword("");
+
+        } catch (err: any) {
+            setPasswordError(err?.response?.data?.message ?? err?.message ?? "Passwort konnte nicht geändert werden.");
+        } finally {
+            setPasswordLoading(false);
+        }
     };
 
     const handleSave = async () => {
@@ -242,6 +308,8 @@ const TeacherProfilePage = () => {
                                 ))}
                             </Select>
                         </FormControl>
+                        <Box sx={{display: "flex", gap: 2, flexWrap: "wrap"}}>
+
                         <Button
                             variant="contained"
                             onClick={handleSave}
@@ -249,9 +317,56 @@ const TeacherProfilePage = () => {
                             sx={{alignSelf: "flex-start"}}>
                             Änderungen speichern
                         </Button>
+                        <Button variant="outlined" onClick={handleOpenPasswordDialog}
+                                disabled={isLoading || !teacher.id}>Passwort ändern</Button>
+                        </Box>
                     </CardContent>
                 </Card>
             </Box>
+            {!isAdminView && (
+                <Dialog
+                    open={passwordDialogOpen}
+                    onClose={handleClosePasswordDialog}
+                    fullWidth
+                    maxWidth="sm">
+                    <DialogTitle>
+                        Passwort ändern
+                    </DialogTitle>
+                    <DialogContent>
+                        <Box sx={{display: "flex", flexDirection: "column", gap: 2, mt: 1,}}>
+                            {passwordError && (<Alert severity="error">{passwordError}</Alert>)}
+                            {passwordSuccess && (<Alert severity="success">{passwordSuccess}</Alert>)}
+                            <TextField label="Altes Passwort" type="password" autoComplete="current-password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} fullWidth disabled={passwordLoading || !!passwordSuccess}/>
+                            <TextField label="Neues Passwort" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} fullWidth helperText="Mindestens 8 Zeichen" disabled={passwordLoading || !!passwordSuccess}/>
+                            <TextField
+                                label="Neues Passwort wiederholen"
+                                type="password"
+                                autoComplete="new-password"
+                                value={confirmPassword}
+                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                fullWidth
+                                disabled={passwordLoading || !!passwordSuccess}
+                            />
+                        </Box>
+                    </DialogContent>
+
+                    <DialogActions>
+                        <Button onClick={handleClosePasswordDialog} disabled={passwordLoading}>
+                            {passwordSuccess ? "Schliessen" : "Abbrechen"}
+                        </Button>
+
+                        {!passwordSuccess && (
+                            <Button
+                                variant="contained"
+                                onClick={handleChangePassword}
+                                disabled={passwordLoading}
+                                startIcon={passwordLoading ? <CircularProgress size={18} color="inherit"/> : undefined}>
+                                {passwordLoading ? "Speichert..." : "Speichern"}
+                            </Button>
+                        )}
+                    </DialogActions>
+                </Dialog>
+            )}
             <Snackbar
                 open={snackbar.open}
                 autoHideDuration={4000}
