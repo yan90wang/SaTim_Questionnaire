@@ -48,3 +48,41 @@ PHSG - SaTiM
         `,
     });
 };
+
+interface TeacherPasswordResetEmailInput {
+    teacherEmail: string;
+    teacherFirstName: string;
+    teacherLastName: string;
+    resetUrl: string;
+}
+
+export const sendTeacherPasswordResetEmail = async ({
+                                                        teacherEmail,
+                                                        teacherFirstName,
+                                                        teacherLastName,
+                                                        resetUrl,
+                                                    }: TeacherPasswordResetEmailInput) => {
+    await transporter.sendMail({
+        from: process.env.EMAIL_FROM,
+        to: teacherEmail,
+        subject: "SaTiM – Passwort zurücksetzen",
+        text: `
+Guten Tag ${teacherFirstName} ${teacherLastName},
+
+Sie haben das Zurücksetzen Ihres Passworts für das
+SaTiM-Lehrpersonenportal angefordert.
+
+Über den folgenden Link können Sie ein neues Passwort festlegen:
+
+${resetUrl}
+
+Dieser Link ist 30 Minuten gültig und kann nur einmal verwendet werden.
+
+Falls Sie das Zurücksetzen Ihres Passworts nicht angefordert haben,
+können Sie diese E-Mail ignorieren. Ihr bisheriges Passwort bleibt gültig.
+
+Freundliche Grüsse
+PHSG - SaTiM
+        `.trim(),
+    });
+};

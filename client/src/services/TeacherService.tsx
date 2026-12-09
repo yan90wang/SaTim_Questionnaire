@@ -186,3 +186,36 @@ export const changeTeacherPassword = async (oldPassword: string, newPassword: st
         throw new Error(data.message ?? "Passwort konnte nicht geändert werden.");
     }
 };
+
+export const resetTeacherPassword = async (email: string) => {
+    const response = await fetch(
+        `${API_URL}/api/teacher/reset-password`,
+        {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({email}),
+        }
+    );
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        throw new Error(result.message || "Anfrage fehlgeschlagen.");
+    }
+    return result;
+};
+
+export const confirmTeacherPasswordReset = async (token: string, newPassword: string) => {
+    const response = await fetch(
+        `${API_URL}/api/teacher/reset-password/confirm`,
+        {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({token, newPassword}),
+        }
+    );
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(result.message || "Passwort konnte nicht zurückgesetzt werden.");
+    }
+    return result;
+};

@@ -5,7 +5,11 @@ import {
     getTeacherByIdService,
     getTeachersService,
     loginTeacherService,
-    registerTeacherService, registerUnder14StudentService, updateTeacherService,
+    registerTeacherService,
+    registerUnder14StudentService,
+    requestTeacherPasswordResetService,
+    resetTeacherPasswordService,
+    updateTeacherService,
 } from "../services/teacherService.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -264,5 +268,75 @@ export const changeTeacherPassword = async (req: Request<{}, {}, ChangeTeacherPa
         }
         console.error("Teacher password change error:", err);
         return res.status(500).json({message: "Passwort konnte nicht geändert werden.",});
+    }
+};
+
+interface RequestTeacherPasswordResetBody {
+    email: string;
+}
+
+export const requestTeacherPasswordReset = async (req: Request<{}, {}, RequestTeacherPasswordResetBody>, res: Response) => {
+    try {
+        const {email} = req.body ?? {};
+        if (typeof email !== "string" || !email.trim() || email.length > 254) {
+            return res.status(400).json({message: "Bitte geben Sie eine gültige E-Mail-Adresse ein.",});
+        }
+        await requestTeacherPasswordResetService(email);
+    } catch (err) {
+        console.error("Teacher password reset request error:", err);
+    }
+    return res.status(200).json({
+        message: "Falls ein Konto mit dieser E-Mail-Adresse existiert, wurde ein Link zum Zurücksetzen des Passworts angefordert.",
+    });
+};
+
+interface ResetTeacherPasswordBody {
+    token: string;
+    newPassword: string;
+}
+
+export const resetTeacherPassword = async (req: Request<{}, {}, ResetTeacherPasswordBody>, res: Response) => {
+    try {
+        const {token, newPassword} = req.body ?? {};
+        if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
+            return res.status(400).json({
+                message: "Der Link ist ungültig oder abgelaufen.",
+            });
+        }
+        if (typeof newPassword !== "string" || !newPassword) {
+            return res.status(400).json({
+                message: "Bitte geben Sie ein neues Passwort ein.",
+            });
+        }
+        await resetTeacherPasswordService(token, newPassword);
+        return res.status(200).json({
+            message: "Passwort wurde erfolgreich zurückgesetzt.",
+        });
+    } catch (err) {
+        if (err instanceof Error) {
+            switch (err.message) {
+                case "INVALID_OR_EXPIRED_RESET_TOKEN":
+                    return res.status(400).json({
+                        message: "Der Link ist ungültig oder abgelaufen.",
+                    });
+
+                case "PASSWORD_TOO_SHORT":
+                    return res.status(400).json({
+                        message: "Das neue Passwort muss mindestens 8 Zeichen lang sein.",
+                    });
+
+                case "PASSWORD_TOO_LONG":
+                    return res.status(400).json({
+                        message: "Das neue Passwort ist zu lang.",
+                    });
+
+                case "PASSWORD_UNCHANGED":
+                    return res.status(400).json({
+                        message: "Das neue Passwort muss sich vom alten Passwort unterscheiden.",
+                    });
+            }
+        }
+        console.error("Teacher password reset error:", err);
+        return res.status(500).json({message: "Passwort konnte nicht zurückgesetzt werden.",});
     }
 };
