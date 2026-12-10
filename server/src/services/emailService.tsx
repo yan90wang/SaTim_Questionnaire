@@ -84,5 +84,47 @@ können Sie diese E-Mail ignorieren. Ihr bisheriges Passwort bleibt gültig.
 Freundliche Grüsse
 PHSG - SaTiM
         `.trim(),
+
+        html: `
+            <p>Guten Tag,</p>
+
+            <p>
+                Sie haben das Zurücksetzen Ihres Passworts für das
+                SaTiM-Lehrpersonenportal angefordert.
+            </p>
+
+            <p>
+                Über den folgenden Link können Sie ein neues Passwort festlegen:
+            </p>
+
+            <p>
+                <a href="${resetUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"
+                   style="display: inline-block;
+                          background-color: #1976d2;
+                          color: #ffffff;
+                          padding: 12px 24px;
+                          border-radius: 6px;
+                          text-decoration: none;
+                          font-weight: bold;">
+                    Passwort zurücksetzen
+                </a>
+            </p>
+
+            <p>
+                Dieser Link ist <strong>30 Minuten gültig</strong>
+                und kann nur einmal verwendet werden.
+            </p>
+
+            <p>
+                Falls Sie das Zurücksetzen Ihres Passworts nicht angefordert
+                haben, können Sie diese E-Mail ignorieren.
+                Ihr bisheriges Passwort bleibt gültig.
+            </p>
+
+            <p>
+                Freundliche Grüsse<br>
+                PHSG - SaTiM
+            </p>
+        `.trim(),
     });
 };

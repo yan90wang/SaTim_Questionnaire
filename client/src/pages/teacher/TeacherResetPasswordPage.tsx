@@ -100,7 +100,7 @@ const TeacherResetPasswordPage = () => {
                                 align="center"
                                 fontWeight="bold"
                             >
-                                Passwort zurücksetzen
+                                Passwort speichern
                             </Typography>
                         }
                         subheader={
@@ -129,10 +129,9 @@ const TeacherResetPasswordPage = () => {
                                 <Button
                                     variant="contained"
                                     fullWidth
-                                    onClick={() => navigate("/teacher/login", {
+                                    onClick={() => navigate("/", {
                                         replace: true,
-                                    })}
-                                >
+                                    })}>
                                     Zur Anmeldung
                                 </Button>
                             </Box>
@@ -150,10 +149,9 @@ const TeacherResetPasswordPage = () => {
 
                                 <Button
                                     variant="outlined"
-                                    onClick={() => navigate("/teacher/login", {
+                                    onClick={() => navigate("/", {
                                         replace: true,
-                                    })}
-                                >
+                                    })}>
                                     Zurück zur Anmeldung
                                 </Button>
                             </Box>
@@ -226,14 +224,14 @@ const TeacherResetPasswordPage = () => {
                                 >
                                     {isLoading
                                         ? "Wird gespeichert..."
-                                        : "Passwort zurücksetzen"}
+                                        : "Passwort setzen"}
                                 </Button>
 
                                 <Button
                                     type="button"
                                     variant="text"
                                     disabled={isLoading}
-                                    onClick={() => navigate("/teacher/login", {
+                                    onClick={() => navigate("/", {
                                         replace: true,
                                     })}
                                     sx={{textTransform: "none"}}
