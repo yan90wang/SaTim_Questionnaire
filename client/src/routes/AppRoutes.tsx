@@ -24,6 +24,7 @@ import TeacherProfilePage from "../pages/teacher/TeacherProfilePage.tsx";
 import TestDashboardPage from "../pages/teacher/TestDashboardPage.tsx";
 import StudentProfilePage from "../pages/sus/StudentProfilePage.tsx";
 import TestDetailsPage from "../pages/teacher/TestDetailsPage.tsx";
+import TeacherResetPasswordPage from "../pages/teacher/TeacherResetPasswordPage.tsx";
 
 function AppRoutes() {
     return (
@@ -37,6 +38,7 @@ function AppRoutes() {
                 <Route path="/noTeam" element={<NoTeamPage />} />
                 <Route path="/teacher/register/:userId" element={<TeacherRegistrationPage />} />
                 <Route path="/student/register/:registrationToken" element={<StudentRegistrationPage />} />
+                <Route path="/teacher/reset-password" element={<TeacherResetPasswordPage />}/>
 
                 {/* TEACHER TODO ADD AUTH*/}
                 <Route path="/teacher/classes" element={<ClassOverviewPage />} />
